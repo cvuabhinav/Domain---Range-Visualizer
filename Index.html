@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Domain–Range Visualizer</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.11.0/math.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+        
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .input-group label {
+            font-weight: 600;
+            color: #333;
+            font-size: 0.95em;
+        }
+        
+        .input-group input, .input-group select {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+        
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .domain-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .slider-container input[type="range"] {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: #e0e0e0;
+            outline: none;
+        }
+        
+        .slider-container input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+        
+        .slider-value {
+            min-width: 50px;
+            text-align: center;
+            font-weight: 600;
+            color: #667eea;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        button {
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            flex: 1;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+        
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+        
+        .results {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        
+        .results h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+        
+        .result-item {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .result-item strong {
+            color: #333;
+        }
+        
+        .result-item span {
+            color: #667eea;
+            font-weight: 600;
+        }
+        
+        .graph-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        canvas {
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            background: white;
+            width: 100%;
+            height: 600px;
+        }
+        
+        .examples {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        
+        .examples strong {
+            display: block;
+            margin-bottom: 12px;
+            color: #856404;
+        }
+        
+        .function-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        
+        .func-btn {
+            padding: 10px 12px;
+            background: white;
+            border: 2px solid #ffc107;
+            border-radius: 6px;
+            font-size: 0.9em;
+            font-weight: 600;
+            color: #856404;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .func-btn:hover {
+            background: #ffc107;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(255, 193, 7, 0.3);
+        }
+        
+        .func-btn:active {
+            transform: translateY(0);
+        }
+        
+        .examples code {
+            background: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin: 0 4px;
+        }
+        
+        .warning {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+            padding: 12px;
+            border-radius: 8px;
+            color: #721c24;
+            display: none;
+        }
+        
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Domain–Range Visualizer</h1>
+            <p>Explore mathematical functions visually</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="controls">
+                <div class="input-group">
+                    <label>Function f(x)</label>
+                    <input type="text" id="functionInput" placeholder="e.g., x^2, sqrt(x), sin(x)" value="x^2">
+                </div>
+                
+                <div class="examples">
+                    <strong>Quick Functions:</strong>
+                    <div class="function-buttons">
+                        <button class="func-btn" onclick="loadFunction('x^2')">x²</button>
+                        <button class="func-btn" onclick="loadFunction('sqrt(x)')">√x</button>
+                        <button class="func-btn" onclick="loadFunction('sin(x)')">sin(x)</button>
+                        <button class="func-btn" onclick="loadFunction('cos(x)')">cos(x)</button>
+                        <button class="func-btn" onclick="loadFunction('1/(x-2)')">1/(x-2)</button>
+                        <button class="func-btn" onclick="loadFunction('log(x)')">log(x)</button>
+                        <button class="func-btn" onclick="loadFunction('abs(x)')">|x|</button>
+                        <button class="func-btn" onclick="loadFunction('x^3 - 2*x')">x³-2x</button>
+                        <button class="func-btn" onclick="loadFunction('tan(x)')">tan(x)</button>
+                        <button class="func-btn" onclick="loadFunction('e^x')">eˣ</button>
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label>Domain Range</label>
+                    <div class="domain-inputs">
+                        <input type="number" id="domainStart" placeholder="Start" value="-10">
+                        <input type="number" id="domainEnd" placeholder="End" value="10">
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label>Sample Points</label>
+                    <div class="slider-container">
+                        <input type="range" id="samplePoints" min="50" max="2000" value="500" step="50">
+                        <span class="slider-value" id="sampleValue">500</span>
+                    </div>
+                </div>
+                
+                <div class="button-group">
+                    <button class="btn-primary" onclick="plotFunction()">Plot Function</button>
+                    <button class="btn-secondary" onclick="autoDetectDomain()">Auto Domain</button>
+                </div>
+                
+                <div class="warning" id="warning"></div>
+                
+                <div class="results" id="results" style="display: none;">
+                    <h3>Analysis Results</h3>
+                    <div class="result-item">
+                        <strong>Domain:</strong> <span id="domainResult">-</span>
+                    </div>
+                    <div class="result-item">
+                        <strong>Range Min:</strong> <span id="rangeMin">-</span>
+                    </div>
+                    <div class="result-item">
+                        <strong>Range Max:</strong> <span id="rangeMax">-</span>
+                    </div>
+                    <div class="result-item">
+                        <strong>Status:</strong> <span id="statusResult">-</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="graph-container">
+                <canvas id="graphCanvas"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const canvas = document.getElementById('graphCanvas');
+        const ctx = canvas.getContext('2d');
+        const sampleSlider = document.getElementById('samplePoints');
+        const sampleValue = document.getElementById('sampleValue');
+        
+        // Update slider value display
+        sampleSlider.addEventListener('input', (e) => {
+            sampleValue.textContent = e.target.value;
+        });
+        
+        // Set canvas size
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * window.devicePixelRatio;
+            canvas.height = rect.height * window.devicePixelRatio;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+        }
+        
+        resizeCanvas();
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            plotFunction();
+        });
+        
+        // Load function from button click
+        function loadFunction(funcStr) {
+            document.getElementById('functionInput').value = funcStr;
+            plotFunction();
+        }
+        
+        // Make loadFunction globally accessible
+        window.loadFunction = loadFunction;
+        
+        function showWarning(message) {
+            const warning = document.getElementById('warning');
+            warning.textContent = message;
+            warning.style.display = 'block';
+            setTimeout(() => {
+                warning.style.display = 'none';
+            }, 5000);
+        }
+        
+        function autoDetectDomain() {
+            const funcStr = document.getElementById('functionInput').value.toLowerCase();
+            let start = -10, end = 10;
+            
+            if (funcStr.includes('sqrt')) {
+                start = 0;
+                end = 100;
+                showWarning('Detected sqrt: Setting domain to [0, 100]');
+            } else if (funcStr.includes('log')) {
+                start = 0.01;
+                end = 100;
+                showWarning('Detected log: Setting domain to (0, 100]');
+            } else if (funcStr.match(/1\s*\/\s*\(\s*x\s*-\s*(\d+)/)) {
+                const asymptote = parseInt(funcStr.match(/1\s*\/\s*\(\s*x\s*-\s*(\d+)/)[1]);
+                start = asymptote - 10;
+                end = asymptote + 10;
+                showWarning(`Detected asymptote at x=${asymptote}: Setting domain around it`);
+            } else if (funcStr.match(/1\s*\/\s*x/)) {
+                start = -10;
+                end = 10;
+                showWarning('Detected 1/x: Domain excludes x=0');
+            }
+            
+            document.getElementById('domainStart').value = start;
+            document.getElementById('domainEnd').value = end;
+        }
+        
+        function plotFunction() {
+            const funcStr = document.getElementById('functionInput').value;
+            const domainStart = parseFloat(document.getElementById('domainStart').value);
+            const domainEnd = parseFloat(document.getElementById('domainEnd').value);
+            const numPoints = parseInt(document.getElementById('samplePoints').value);
+            
+            if (!funcStr || isNaN(domainStart) || isNaN(domainEnd)) {
+                showWarning('Please enter valid inputs');
+                return;
+            }
+            
+            if (domainStart >= domainEnd) {
+                showWarning('Domain start must be less than domain end');
+                return;
+            }
+            
+            try {
+                // Clear canvas
+                const rect = canvas.getBoundingClientRect();
+                ctx.clearRect(0, 0, rect.width, rect.height);
+                
+                // Compile function
+                const compiledFunc = math.compile(funcStr);
+                
+                // Sample points
+                const step = (domainEnd - domainStart) / numPoints;
+                const points = [];
+                let validPoints = [];
+                let hasDiscontinuities = false;
+                
+                for (let i = 0; i <= numPoints; i++) {
+                    const x = domainStart + i * step;
+                    try {
+                        const y = compiledFunc.evaluate({ x: x });
+                        if (isFinite(y) && !isNaN(y)) {
+                            points.push({ x, y });
+                            validPoints.push(y);
+                        } else {
+                            if (points.length > 0) {
+                                hasDiscontinuities = true;
+                            }
+                        }
+                    } catch (e) {
+                        if (points.length > 0) {
+                            hasDiscontinuities = true;
+                        }
+                    }
+                }
+                
+                if (points.length === 0) {
+                    showWarning('No valid points found in the specified domain');
+                    return;
+                }
+                
+                // Calculate range
+                const yMin = Math.min(...validPoints);
+                const yMax = Math.max(...validPoints);
+                
+                // Add padding
+                const xPadding = (domainEnd - domainStart) * 0.1;
+                const yPadding = (yMax - yMin) * 0.1 || 1;
+                
+                const xMinPlot = domainStart - xPadding;
+                const xMaxPlot = domainEnd + xPadding;
+                const yMinPlot = yMin - yPadding;
+                const yMaxPlot = yMax + yPadding;
+                
+                // Draw axes
+                drawAxes(xMinPlot, xMaxPlot, yMinPlot, yMaxPlot, rect.width, rect.height);
+                
+                // Draw function
+                drawFunction(points, xMinPlot, xMaxPlot, yMinPlot, yMaxPlot, rect.width, rect.height);
+                
+                // Update results
+                document.getElementById('results').style.display = 'block';
+                document.getElementById('domainResult').textContent = `[${domainStart.toFixed(2)}, ${domainEnd.toFixed(2)}]`;
+                document.getElementById('rangeMin').textContent = yMin.toFixed(4);
+                document.getElementById('rangeMax').textContent = yMax.toFixed(4);
+                document.getElementById('statusResult').textContent = hasDiscontinuities 
+                    ? 'Discontinuities detected' 
+                    : 'Continuous on domain';
+                
+            } catch (error) {
+                showWarning('Error parsing function: ' + error.message);
+            }
+        }
+        
+        function drawAxes(xMin, xMax, yMin, yMax, width, height) {
+            const padding = 50;
+            
+            // Calculate axis positions
+            const xAxisY = yMax > 0 && yMin < 0 ? 
+                padding + (yMax / (yMax - yMin)) * (height - 2 * padding) : 
+                height - padding;
+            const yAxisX = xMax > 0 && xMin < 0 ? 
+                padding + (-xMin / (xMax - xMin)) * (width - 2 * padding) : 
+                padding;
+            
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            
+            // X-axis
+            ctx.beginPath();
+            ctx.moveTo(padding, xAxisY);
+            ctx.lineTo(width - padding, xAxisY);
+            ctx.stroke();
+            
+            // Y-axis
+            ctx.beginPath();
+            ctx.moveTo(yAxisX, padding);
+            ctx.lineTo(yAxisX, height - padding);
+            ctx.stroke();
+            
+            // Grid lines and labels
+            ctx.strokeStyle = '#e0e0e0';
+            ctx.lineWidth = 1;
+            ctx.fillStyle = '#666';
+            ctx.font = '12px Arial';
+            
+            // X-axis labels
+            const xSteps = 10;
+            for (let i = 0; i <= xSteps; i++) {
+                const x = padding + (i / xSteps) * (width - 2 * padding);
+                const xValue = xMin + (i / xSteps) * (xMax - xMin);
+                
+                ctx.beginPath();
+                ctx.moveTo(x, padding);
+                ctx.lineTo(x, height - padding);
+                ctx.stroke();
+                
+                ctx.fillText(xValue.toFixed(1), x - 15, height - padding + 20);
+            }
+            
+            // Y-axis labels
+            const ySteps = 10;
+            for (let i = 0; i <= ySteps; i++) {
+                const y = padding + (i / ySteps) * (height - 2 * padding);
+                const yValue = yMax - (i / ySteps) * (yMax - yMin);
+                
+                ctx.beginPath();
+                ctx.moveTo(padding, y);
+                ctx.lineTo(width - padding, y);
+                ctx.stroke();
+                
+                ctx.fillText(yValue.toFixed(1), padding - 40, y + 4);
+            }
+        }
+        
+        function drawFunction(points, xMin, xMax, yMin, yMax, width, height) {
+            const padding = 50;
+            
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            
+            const toScreenX = (x) => padding + ((x - xMin) / (xMax - xMin)) * (width - 2 * padding);
+            const toScreenY = (y) => padding + ((yMax - y) / (yMax - yMin)) * (height - 2 * padding);
+            
+            // Draw segments, breaking at discontinuities
+            let lastPoint = null;
+            const discontinuityThreshold = (yMax - yMin) * 0.3;
+            
+            for (let i = 0; i < points.length; i++) {
+                const point = points[i];
+                const screenX = toScreenX(point.x);
+                const screenY = toScreenY(point.y);
+                
+                if (lastPoint !== null) {
+                    const dy = Math.abs(point.y - lastPoint.y);
+                    
+                    if (dy < discontinuityThreshold) {
+                        ctx.beginPath();
+                        ctx.moveTo(toScreenX(lastPoint.x), toScreenY(lastPoint.y));
+                        ctx.lineTo(screenX, screenY);
+                        ctx.stroke();
+                    }
+                }
+                
+                lastPoint = point;
+            }
+        }
+        
+        // Initial plot
+        plotFunction();
+    </script>
+</body>
+</html>
